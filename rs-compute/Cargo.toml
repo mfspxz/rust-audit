@@ -21,6 +21,10 @@ path = "src/bin/goaltypes-rs.rs"
 name = "gemini-rpm-rs"
 path = "src/bin/gemini-rpm-rs.rs"
 
+[[bin]]
+name = "retry-rs"
+path = "src/bin/retry-rs.rs"
+
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }

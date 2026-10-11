@@ -7,6 +7,7 @@
 pub mod flags;
 pub mod goaltypes;
 pub mod gemini_rpm;
+pub mod retry;
 
 /// Python `repr()` rendering for JSON values, used to reproduce Python
 /// error messages exactly (e.g. `attempt: positive int required, got 'x'`).
