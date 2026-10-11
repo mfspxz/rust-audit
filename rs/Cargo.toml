@@ -1,0 +1,37 @@
+[package]
+name = "rust-audit-bin"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "rust_audit_common"
+path = "src/lib.rs"
+
+[[bin]]
+name = "secret-scrub-rs"
+path = "src/bin/secret-scrub-rs.rs"
+
+[[bin]]
+name = "extract-and-scrub-rs"
+path = "src/bin/extract-and-scrub-rs.rs"
+
+[[bin]]
+name = "vault-export-rs"
+path = "src/bin/vault-export-rs.rs"
+
+[[bin]]
+name = "devgraph-rs"
+path = "src/bin/devgraph-rs.rs"
+
+[[bin]]
+name = "enrich-graphs-rs"
+path = "src/bin/enrich-graphs-rs.rs"
+
+[dependencies]
+regex = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
+chrono = "0.4"
+tempfile = "3"
+
+[profile.dev]
+opt-level = 0
