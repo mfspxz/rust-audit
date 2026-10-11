@@ -5,6 +5,7 @@
 //! Python originals byte-for-byte (differential tests prove it).
 
 pub mod flags;
+pub mod goaltypes;
 
 /// Python `repr()` rendering for JSON values, used to reproduce Python
 /// error messages exactly (e.g. `attempt: positive int required, got 'x'`).
