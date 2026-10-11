@@ -17,6 +17,10 @@ path = "src/bin/flags-rs.rs"
 name = "goaltypes-rs"
 path = "src/bin/goaltypes-rs.rs"
 
+[[bin]]
+name = "gemini-rpm-rs"
+path = "src/bin/gemini-rpm-rs.rs"
+
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
