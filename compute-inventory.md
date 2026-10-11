@@ -208,3 +208,42 @@ HIGH = pure computation/logic. MED = thin platform edges. LOW = glue/orchestrati
 | TEST | 568 | `./strategies_tests.py` | Strategies test suite — RT-C6 (war_room is real) and RT-C8 (cross_check compares). All ada |
 | TEST | 56 | `./test_gemini_gate_not_a_release_gate.py` | Depenaudit H-2: gemini_gate_review.py is opt-in red-team only and MUST NEVER gate a releas |
 | TEST | 234 | `./threat_tests.py` | Threat-model attack tests — constitution adversary U. Each test EXECUTES an attack against |
+
+## Conversions completed (converter B, 2026-10-10)
+
+Crate: `~/workspace/rust-audit/rs-compute/` (package `rs-compute`, Rust 1.99).
+Each binary speaks a JSONL op protocol; `differential/` holds Python drivers,
+seeded corpora (incl. a 300-op seeded fuzz for the token bucket), 12
+`verify_disk_index` fixture scenarios, and `run_differential.py`.
+32 Rust unit tests green. **668 differential cases, ALL byte-identical.**
+5 organelle manifests + execution companions, all validated against
+`~/workspace/organelles/manifest-json-schema.json`.
+Commits `rust-audit: compute/<name>` in the rust-audit repo (Rust code) and
+the compute repo (DEPRECATED header on the .py; file still runs, 58 Python
+tests pass, no call sites touched).
+
+| # | Python original | Rust binary | unit | diff | commits |
+|---|---|---|---|---|---|
+| 1 | `pipeline/flags.py` (40) | `flags-rs` | 5 | 18 env combos | rust-audit 7465a12 / compute 426ba16 |
+| 2 | `pipeline/goaltypes.py` (94) | `goaltypes-rs` | 6 | 20 ops | rust-audit a8f6f7d / compute 97554e3 |
+| 3 | `adapters/gemini_rpm.py` (96) | `gemini-rpm-rs` | 5 | 326 ops (25 + 301 fuzz) | rust-audit b7be15d / compute c8bc3d5 |
+| 4 | `pipeline/retry.py` (250) | `retry-rs` | 9 | 257 ops | rust-audit a2750ec / compute 94ceafa |
+| 5 | `pipeline/prompts.py` (334) | `prompts-rs` | 7 | 47 ops | rust-audit 576629c / compute d3164d8 |
+
+Notable fidelity findings: Python half-even `round()` reproduced in Rust;
+`tier=True`/`tier=2.0` accepted by Python's loose tuple membership (mirrored);
+`write_dead_letter`'s distinct error messages preserved; serde_json's float
+parser proven not correctly rounded (1-ulp) — bins parse `now` with Rust std;
+Python non-strict `Path.resolve()` + symlink-aware containment mirrored in
+`verify_disk_index`.
+
+## Remaining HIGH queue (value order)
+
+`pipeline/workorder.py` (1047, structural parser — large, needs grammar work),
+`pipeline/partition.py` (539), `pipeline/code_snapshot.py` (967),
+`pipeline/artifact_cache.py` (118), `errors.py` (149), `nvidia_rpm.py` (104),
+`build_matrix.py` (137), `warroom.py` (128), `operator-artifacts/track-k/*`
+(gate_runner, proof_gate, collect_build, collect_deps, collect_license),
+`operator-artifacts/track-g/*` (tagger, summarizer, ringtone, curator,
+memolog, clipper), `dogfood-inputs/track-c/contactnotes/contactnotes.py`,
+`envelope.py` — DO NOT PORT (Rust impl already canonical in proof-ledger).
