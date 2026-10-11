@@ -1,0 +1,20 @@
+{"op": "types"}
+{"op": "get", "type_id": "generic"}
+{"op": "get", "type_id": "nope"}
+{"op": "register", "type_id": "kit", "subdivisible": true, "description": "full-context developer"}
+{"op": "register", "type_id": "kit", "subdivisible": false, "description": "dup"}
+{"op": "register", "type_id": "", "subdivisible": true, "description": "empty id"}
+{"op": "register", "type_id": 123, "subdivisible": true, "description": "int id"}
+{"op": "register", "type_id": null, "subdivisible": true, "description": "null id"}
+{"op": "register", "type_id": "t2", "subdivisible": "yes", "description": "str subdiv"}
+{"op": "register", "type_id": "t2", "subdivisible": 1, "description": "int subdiv"}
+{"op": "register", "type_id": "t2", "subdivisible": null, "description": "null subdiv"}
+{"op": "register", "type_id": "t2", "subdivisible": false, "description": 7}
+{"op": "register", "type_id": "t2", "subdivisible": false, "description": null}
+{"op": "register", "type_id": "t2", "subdivisible": false, "description": ""}
+{"op": "register", "type_id": "dév-1.x", "subdivisible": true, "description": "unicode id ✓"}
+{"op": "get", "type_id": "dév-1.x"}
+{"op": "get", "type_id": "t2"}
+{"op": "register", "type_id": "zebra", "subdivisible": true, "description": "z"}
+{"op": "register", "type_id": "alpha", "subdivisible": false, "description": "a"}
+{"op": "types"}
