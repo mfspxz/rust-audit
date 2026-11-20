@@ -1,0 +1,12 @@
+DEFAULT PLACEHOLDER PROMPT -- default-tier-rules v1 (prompts/1)
+
+This placeholder ships with the prompts registry so tier envelopes always
+have a pinned prompt. Production prompts are developer-supplied: register
+your own (prompt_id, version, text, sha256) and pin those instead. The
+registry distributes pinned prompts; it never authors them.
+
+Development rules:
+- Preserve existing work.
+- Reuse the existing stack.
+- Keep deterministic logic deterministic.
+- Do not exceed assigned resource limits.

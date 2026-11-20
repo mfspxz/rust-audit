@@ -1,0 +1,40 @@
+[package]
+autobins = false
+name = "rs-compute"
+version = "0.1.0"
+edition = "2021"
+description = "Rust ports of Zack's compute pipeline HIGH-score Python units (rust-audit)"
+
+[lib]
+name = "rs_compute"
+path = "src/lib.rs"
+
+[[bin]]
+name = "flags-rs"
+path = "src/bin/flags-rs.rs"
+
+[[bin]]
+name = "goaltypes-rs"
+path = "src/bin/goaltypes-rs.rs"
+
+[[bin]]
+name = "gemini-rpm-rs"
+path = "src/bin/gemini-rpm-rs.rs"
+
+[[bin]]
+name = "retry-rs"
+path = "src/bin/retry-rs.rs"
+
+[[bin]]
+name = "prompts-rs"
+path = "src/bin/prompts-rs.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+regex = "1"
+fs2 = "0.4"
+
+[dev-dependencies]
+tempfile = "3"

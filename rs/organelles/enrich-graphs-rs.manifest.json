@@ -1,0 +1,35 @@
+{
+ "schema_version": "1",
+ "name": "enrich-graphs-rs",
+ "codon": "eg",
+ "version": "0.1.0",
+ "description": "Idempotent enrichment of all dev graphs from the hardcoded project plan (merge by id, never regress status); rebuilds the master graph and dashboard data files. Rust port of bin/enrich-graphs.py.",
+ "contracts": [
+  {
+   "op": "enrich",
+   "description": "Apply the enrichment plan to every goal graph under ~/workspace/goals, rewrite master.json and dashboard data files.",
+   "input_schema": {
+    "type": "object",
+    "properties": {}
+   },
+   "mutation_class": "write",
+   "required_capability": "graph-write"
+  }
+ ],
+ "authority": {
+  "mutation_class": "write",
+  "declared_valence": "candidate",
+  "granted_capabilities": [
+   "graph-write"
+  ],
+  "required_capability": null
+ },
+ "transports": [
+  "native"
+ ],
+ "receipt_policy": {
+  "content_addressed": true,
+  "algorithm": "sha256",
+  "chain": true
+ }
+}

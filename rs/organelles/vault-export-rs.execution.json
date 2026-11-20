@@ -1,0 +1,47 @@
+{
+ "organelle": "vault-export-rs",
+ "codon": "ve",
+ "version": "1.0.0",
+ "note": "Companion to vault-export-rs.manifest.json: execution personality, resource envelope, and kill semantics per ORGANELLE-MIGRATION-STANDARD v1 (the manifest schema v1 carries only the capability contract).",
+ "execution_personality": {
+  "devices": "none",
+  "filesystem": {
+   "allowlist": [
+    "caller-supplied vault (read)",
+    "caller-supplied transcript dir (read)",
+    "caller-supplied out path (write, mode 600)"
+   ],
+   "readonly": false,
+   "notes": "Reads vault + transcripts, writes one normalized export file."
+  },
+  "network": "none",
+  "platform": "linux-x86_64",
+  "process": "none (no subprocesses spawned)",
+  "sandbox": "none (native host execution; deterministic pure-Rust logic, no unsafe)",
+  "secret_policy": "vault-ref-only"
+ },
+ "kill_semantics": {
+  "policy": "suspend -> checkpoint -> kill",
+  "suspend_means": "quiesce; each invocation is a single synchronous CLI run with no in-memory state between calls, so there is nothing to capture",
+  "checkpoint_bytes": "empty (ephemeral: true)",
+  "kill_emits_final_receipt": true,
+  "notes": "Kill between two invocations loses nothing: every completed op is already flushed to its output file. Suspend-first doctrine (fabric law)."
+ },
+ "provenance": {
+  "build": "cargo build --release -p rust-audit-bin (Rust 1.99 stable, workspace Cargo.lock)",
+  "manifest_hash_pinned_in_receipts": true,
+  "valence": "candidate",
+  "valence_rationale": "Deterministic and differential-tested byte-identical, but stateful: writes the enriched export file (which carries real secret values)."
+ },
+ "resource_envelope": {
+  "cpu": "0.1 core",
+  "memory": "64 MiB",
+  "wall_time_per_call": "60s",
+  "io": "sequential file reads/writes; scan is O(total bytes)",
+  "enforcement": "host-enforced; suspend-first on breach (fabric law)"
+ },
+ "secrets": {
+  "policy": "vault-ref-only",
+  "note": "Export carries real secret values by design; values never appear on stdout/logs \u2014 only the service distribution histogram."
+ }
+}
