@@ -1,0 +1,49 @@
+{
+ "schema_version": "1",
+ "name": "extract-and-scrub-rs",
+ "codon": "es",
+ "version": "0.1.0",
+ "description": "Extract candidate secrets (contextual + prefix + PEM-block patterns) into a mode-600 vault JSON and redact them in place as [REDACTED:<label>]; prints counts and labels only, never values. Rust port of bin/extract-and-scrub.py.",
+ "contracts": [
+  {
+   "op": "extract-scrub",
+   "description": "Append {file,line,label,value} records to the vault and replace each value in place with [REDACTED:<label>]. Vault written mode 600.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "vault": {
+      "type": "string"
+     },
+     "files": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "vault",
+     "files"
+    ]
+   },
+   "mutation_class": "write",
+   "required_capability": "secret-handling"
+  }
+ ],
+ "authority": {
+  "mutation_class": "write",
+  "declared_valence": "candidate",
+  "granted_capabilities": [
+   "secret-handling"
+  ],
+  "required_capability": null
+ },
+ "transports": [
+  "native"
+ ],
+ "receipt_policy": {
+  "content_addressed": true,
+  "algorithm": "sha256",
+  "chain": true
+ }
+}

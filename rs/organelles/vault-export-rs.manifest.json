@@ -1,0 +1,50 @@
+{
+ "schema_version": "1",
+ "name": "vault-export-rs",
+ "codon": "ve",
+ "version": "0.1.0",
+ "description": "Enrich vault records with service/account/username/kind inferred from +-6 lines of transcript context; emit normalized import-ready JSON (mode 600). Never prints values. Rust port of bin/vault-export.py.",
+ "contracts": [
+  {
+   "op": "export",
+   "description": "Read vault records, infer service/username/kind from transcript context, write normalized records with provenance.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "vault": {
+      "type": "string"
+     },
+     "transcript_dir": {
+      "type": "string"
+     },
+     "out": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "vault",
+     "transcript_dir",
+     "out"
+    ]
+   },
+   "mutation_class": "write",
+   "required_capability": "fs-write"
+  }
+ ],
+ "authority": {
+  "mutation_class": "write",
+  "declared_valence": "candidate",
+  "granted_capabilities": [
+   "fs-write"
+  ],
+  "required_capability": null
+ },
+ "transports": [
+  "native"
+ ],
+ "receipt_policy": {
+  "content_addressed": true,
+  "algorithm": "sha256",
+  "chain": true
+ }
+}
