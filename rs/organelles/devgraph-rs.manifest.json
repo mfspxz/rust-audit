@@ -1,0 +1,198 @@
+{
+ "schema_version": "1",
+ "name": "devgraph-rs",
+ "codon": "dg",
+ "version": "0.1.0",
+ "description": "Dev-graph CLI over ~/workspace/goals/<slug>/hidden_files/dev-graph.json: closed-vocabulary node/edge/status operations, readiness queries, validation. Rust port of bin/devgraph.py.",
+ "contracts": [
+  {
+   "op": "init",
+   "description": "Create a new dev graph with a goal-root node.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "slug"
+    ]
+   },
+   "mutation_class": "write",
+   "required_capability": "graph-write"
+  },
+  {
+   "op": "add-node",
+   "description": "Append a node (closed type vocabulary).",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "label": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string"
+     },
+     "owner": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "slug",
+     "id",
+     "label",
+     "type"
+    ]
+   },
+   "mutation_class": "write",
+   "required_capability": "graph-write"
+  },
+  {
+   "op": "add-edge",
+   "description": "Append an edge (closed rel vocabulary, no dangling).",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string"
+     },
+     "from": {
+      "type": "string"
+     },
+     "rel": {
+      "type": "string"
+     },
+     "to": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "slug",
+     "from",
+     "rel",
+     "to"
+    ]
+   },
+   "mutation_class": "write",
+   "required_capability": "graph-write"
+  },
+  {
+   "op": "set-status",
+   "description": "Forward-only status transition for a node.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "slug",
+     "id",
+     "status"
+    ]
+   },
+   "mutation_class": "write",
+   "required_capability": "graph-write"
+  },
+  {
+   "op": "ready",
+   "description": "Open nodes whose enables-predecessors are all done.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "slug"
+    ]
+   },
+   "mutation_class": "read_only"
+  },
+  {
+   "op": "blocked",
+   "description": "Open/in-progress nodes with unfinished enables-predecessors.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "slug"
+    ]
+   },
+   "mutation_class": "read_only"
+  },
+  {
+   "op": "stats",
+   "description": "Node/edge counts by type and status.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "slug"
+    ]
+   },
+   "mutation_class": "read_only"
+  },
+  {
+   "op": "validate",
+   "description": "Closed-vocabulary + dangling-edge validation.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "slug"
+    ]
+   },
+   "mutation_class": "read_only"
+  }
+ ],
+ "authority": {
+  "mutation_class": "write",
+  "declared_valence": "candidate",
+  "granted_capabilities": [
+   "graph-write"
+  ],
+  "required_capability": null
+ },
+ "transports": [
+  "native"
+ ],
+ "receipt_policy": {
+  "content_addressed": true,
+  "algorithm": "sha256",
+  "chain": true
+ }
+}

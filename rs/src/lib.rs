@@ -26,32 +26,87 @@ pub fn shannon(s: &str) -> f64 {
         }
     }
     let n = s.chars().count() as f64;
+    // CPython's builtin sum() uses Neumaier compensated summation; replicate
+    // it so results are bit-identical to the Python originals.
     let mut sum = 0.0f64;
+    let mut c = 0.0f64;
     for (_, v) in &counts {
         let p = *v as f64 / n;
-        sum += p * p.log2();
+        let x = p * p.log2();
+        let t = sum + x;
+        if sum.abs() >= x.abs() {
+            c += (sum - t) + x;
+        } else {
+            c += (x - t) + sum;
+        }
+        sum = t;
     }
-    -sum
+    -(sum + c)
 }
 
-/// Decode bytes as UTF-8 with CPython `errors='replace'` semantics:
-/// each undecodable byte becomes U+FFFD (byte-by-byte, not maximal-run).
+/// Decode bytes as UTF-8 with CPython `errors='replace'` semantics.
+/// Manual decoder mirroring CPython's unicode_decode_utf8 replace behavior
+/// (probed 2026-10-10):
+/// - unexpected continuation byte / invalid start byte -> one U+FFFD, advance 1
+/// - broken continuation (e2 82 58) -> one U+FFFD, consume start + valid
+///   continuations (2 bytes), continue at the bad byte
+/// - truncated tail (e2 82 at end) -> one U+FFFD, consume the rest
+/// - complete but invalid sequence (surrogate ed a0 80) -> U+FFFD per byte
 pub fn decode_replace(bytes: &[u8]) -> String {
     let mut out = String::new();
     let mut i = 0;
-    while i < bytes.len() {
-        match std::str::from_utf8(&bytes[i..]) {
-            Ok(s) => {
-                out.push_str(s);
-                break;
+    let n = bytes.len();
+    while i < n {
+        let b = bytes[i];
+        if b < 0x80 {
+            out.push(b as char);
+            i += 1;
+        } else if b < 0xC0 {
+            out.push('\u{FFFD}'); // stray continuation
+            i += 1;
+        } else if b < 0xC2 || b >= 0xF5 {
+            out.push('\u{FFFD}'); // invalid start: C0, C1, F5..FF
+            i += 1;
+        } else {
+            let need = if b < 0xE0 { 2 } else if b < 0xF0 { 3 } else { 4 };
+            let mut j = i + 1;
+            while j - i < need && j < n && (0x80..0xC0).contains(&bytes[j]) {
+                j += 1;
             }
-            Err(e) => {
-                let valid = e.valid_up_to();
-                // valid_up_to is always a char boundary of bytes[i..]
-                let valid_str = unsafe { std::str::from_utf8_unchecked(&bytes[i..i + valid]) };
-                out.push_str(valid_str);
+            if j - i < need {
+                // incomplete sequence
                 out.push('\u{FFFD}');
-                i += valid + e.error_len().unwrap_or(1);
+                i = if j == n { n } else { j };
+            } else {
+                // complete sequence: validate the code point
+                let cp: u32 = match need {
+                    2 => ((b as u32 & 0x1F) << 6) | (bytes[i + 1] as u32 & 0x3F),
+                    3 => {
+                        ((b as u32 & 0x0F) << 12)
+                            | ((bytes[i + 1] as u32 & 0x3F) << 6)
+                            | (bytes[i + 2] as u32 & 0x3F)
+                    }
+                    _ => {
+                        ((b as u32 & 0x07) << 18)
+                            | ((bytes[i + 1] as u32 & 0x3F) << 12)
+                            | ((bytes[i + 2] as u32 & 0x3F) << 6)
+                            | (bytes[i + 3] as u32 & 0x3F)
+                    }
+                };
+                let min = match need {
+                    2 => 0x80,
+                    3 => 0x800,
+                    _ => 0x10000,
+                };
+                let valid =
+                    cp >= min && cp <= 0x10FFFF && !(0xD800..0xE000).contains(&cp);
+                if valid {
+                    out.push(char::from_u32(cp).unwrap());
+                    i = j;
+                } else {
+                    out.push('\u{FFFD}');
+                    i += 1; // reprocess the rest byte-by-byte
+                }
             }
         }
     }
@@ -234,12 +289,39 @@ mod tests {
 
     #[test]
     fn shannon_matches_python() {
-        // values verified against CPython: python3 -c "import math;from collections import Counter;..."
-        // "sk-abcdefgh12345678": computed below
-        let e = shannon("sk-abcdefgh12345678");
-        assert!(e > 4.0 && e < 4.2, "entropy={}", e);
-        // low-entropy run must stay below the 4.0 gate
-        assert!(shannon("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa") < 1.0);
+        for s in [
+            "sk-abcdefgh12345678",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "task-declared",
+            "run-20261010T193500Z.123456-7890-ab12cd34",
+            "xY9_~qW./=zZ0-+pL",
+        ] {
+            let py = std::process::Command::new("python3")
+                .args([
+                    "-c",
+                    "import math,sys; from collections import Counter\n\
+                     s=sys.argv[1]; c=Counter(s); n=len(s)\n\
+                     print(repr(-sum((v/n)*math.log2(v/n) for v in c.values())))",
+                    s,
+                ])
+                .output()
+                .unwrap();
+            let py_e: f64 = String::from_utf8(py.stdout)
+                .unwrap()
+                .trim()
+                .parse()
+                .unwrap();
+            let got = shannon(s);
+            assert!(
+                got == py_e,
+                "shannon({:?}): rust={} python={}",
+                s,
+                got,
+                py_e
+            );
+        }
+        assert!(shannon("sk-abcdefgh12345678") > 4.0); // above the gate
+        assert!(shannon("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa") < 4.0); // below
     }
 
     #[test]
@@ -269,28 +351,63 @@ mod tests {
 
     #[test]
     fn py_escape_matches_python() {
-        let cases = ["héllo→", "tab\there", "q\"q", "back\\slash", "\u{7f}", "emoji \u{1f600}"];
+        let cases = [
+            "héllo→",
+            "tab\there",
+            "q\"q",
+            "back\\slash",
+            "\u{7f}",
+            "emoji \u{1f600}",
+            "line\nbreak",
+        ];
         for c in cases {
             let py = std::process::Command::new("python3")
-                .args(["-c", &format!("import json; print(json.dumps({:?}), end='')", c)])
+                .args([
+                    "-c",
+                    "import json,sys; print(json.dumps(sys.argv[1]), end='')",
+                    c,
+                ])
                 .output()
                 .unwrap();
             let py_out = String::from_utf8(py.stdout).unwrap();
-            // json.dumps wraps in quotes; our py_escape is the body
             assert_eq!(format!("\"{}\"", py_escape(c)), py_out, "case {:?}", c);
         }
     }
 
     #[test]
     fn decode_replace_matches_python() {
-        let bytes: Vec<u8> = vec![0x68, 0x69, 0xff, 0xfe, 0x41, 0xe2, 0x82];
-        let got = decode_replace(&bytes);
-        std::fs::write("/tmp/rt.bin", &bytes).unwrap();
-        let py = std::process::Command::new("python3")
-            .args(["-c", "import sys; sys.stdout.write(open('/tmp/rt.bin','rb').read().decode('utf-8', errors='replace'))"])
-            .output()
-            .unwrap();
-        assert_eq!(got, String::from_utf8(py.stdout).unwrap());
-        let _ = py;
+        let cases: Vec<Vec<u8>> = vec![
+            vec![0x68, 0x69, 0xff, 0xfe, 0x41, 0xe2, 0x82],
+            vec![0xe2],
+            vec![0xe2, 0x82, 0x58],
+            vec![0xed, 0xa0, 0x80],
+            vec![0xc0, 0xaf],
+            vec![0xff],
+            vec![0x41, 0xe2, 0x82, 0x58, 0x42],
+            vec![0xf0, 0x9f, 0x58],
+            vec![0xe2, 0x82, 0xac],
+            b"plain ascii".to_vec(),
+            "héllo".as_bytes().to_vec(),
+        ];
+        for (i, bytes) in cases.iter().enumerate() {
+            let got = decode_replace(bytes);
+            let p = format!("/tmp/rt-{}.bin", i);
+            std::fs::write(&p, bytes).unwrap();
+            let py = std::process::Command::new("python3")
+                .args([
+                    "-c",
+                    "import sys; sys.stdout.write(open(sys.argv[1],'rb').read().decode('utf-8', errors='replace'))",
+                    &p,
+                ])
+                .output()
+                .unwrap();
+            assert_eq!(
+                got,
+                String::from_utf8(py.stdout).unwrap(),
+                "case {}: {:02x?}",
+                i,
+                bytes
+            );
+        }
     }
 }

@@ -1,0 +1,48 @@
+{
+ "organelle": "enrich-graphs-rs",
+ "codon": "eg",
+ "version": "1.0.0",
+ "note": "Companion to enrich-graphs-rs.manifest.json: execution personality, resource envelope, and kill semantics per ORGANELLE-MIGRATION-STANDARD v1 (the manifest schema v1 carries only the capability contract).",
+ "execution_personality": {
+  "devices": "none",
+  "filesystem": {
+   "allowlist": [
+    "~/workspace/goals/*/hidden_files/dev-graph.json (read+write)",
+    "~/workspace/dev-graph/master.json (write)",
+    "~/workspace/dashboard/data/*.json (write)",
+    "~/ledger/ledger-*.jsonl (read)"
+   ],
+   "readonly": false,
+   "notes": "Batch run over all goal graphs; idempotent so re-runs converge."
+  },
+  "network": "none",
+  "platform": "linux-x86_64",
+  "process": "none (no subprocesses spawned; glob and tail reimplemented natively)",
+  "sandbox": "none (native host execution; deterministic pure-Rust logic, no unsafe)",
+  "secret_policy": "no secrets handled, read, or emitted"
+ },
+ "kill_semantics": {
+  "policy": "suspend -> checkpoint -> kill",
+  "suspend_means": "quiesce; each invocation is a single synchronous CLI run with no in-memory state between calls, so there is nothing to capture",
+  "checkpoint_bytes": "empty (ephemeral: true)",
+  "kill_emits_final_receipt": true,
+  "notes": "Kill between two invocations loses nothing: every completed op is already flushed to its output file. Suspend-first doctrine (fabric law)."
+ },
+ "provenance": {
+  "build": "cargo build --release -p rust-audit-bin (Rust 1.99 stable, workspace Cargo.lock)",
+  "manifest_hash_pinned_in_receipts": true,
+  "valence": "candidate",
+  "valence_rationale": "Deterministic and idempotent (merge by id, never regress status; second run is a fixed point), differential-tested, but stateful: rewrites many graph files plus master/dashboard outputs."
+ },
+ "resource_envelope": {
+  "cpu": "0.1 core",
+  "memory": "64 MiB",
+  "wall_time_per_call": "60s",
+  "io": "sequential file reads/writes; scan is O(total bytes)",
+  "enforcement": "host-enforced; suspend-first on breach (fabric law)"
+ },
+ "secrets": {
+  "policy": "no secrets handled, read, or emitted",
+  "note": "Ledger slim records carry claim text (operational, not credentials); values are truncated to 200 chars."
+ }
+}

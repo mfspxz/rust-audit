@@ -26,6 +26,9 @@ path = "src/bin/devgraph-rs.rs"
 [[bin]]
 name = "enrich-graphs-rs"
 path = "src/bin/enrich-graphs-rs.rs"
+# [[bin]] name = "vault-export-rs" ...
+# [[bin]] name = "devgraph-rs" ...
+# [[bin]] name = "enrich-graphs-rs" ...
 
 [dependencies]
 regex = "1"
