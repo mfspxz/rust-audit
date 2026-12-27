@@ -382,6 +382,9 @@ fn main() {
     master.insert("projects".to_string(), Value::Array(projects.clone()));
     master.insert("edges".to_string(), Value::Array(master_edges()));
     let master_v = Value::Object(master);
+    // dashboard/data below is create_dir_all'd; dev-graph was not, so a
+    // fresh HOME panicked here after enriching every graph (lane Q).
+    fs::create_dir_all(ws().join("dev-graph")).unwrap();
     fs::write(ws().join("dev-graph").join("master.json"), dump_indent(&master_v, 1)).unwrap();
 
     // dashboard data: graphs.json
